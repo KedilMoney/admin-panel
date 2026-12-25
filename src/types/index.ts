@@ -428,3 +428,54 @@ export type PlannerIconInput = {
   svg?: string;
   png?: string;
 };
+
+export type UpiReviewStatus = 'open' | 'fixed' | 'kept' | 'undone' | 'cleared';
+
+/** A UPI ID that looks saved on the wrong shop. */
+export interface UpiReview {
+  id: string;
+  upiId: string;
+  shopName: string;
+  bankName: string | null;
+  isPerson: boolean;
+  ruleLabel: string;
+  judgedByAi: boolean;
+  /** move: gets its own record. remove: many shops share it, so nobody gets it. */
+  action: 'move' | 'remove';
+  confidence: number;
+  reason: string;
+  payments: number;
+  users: number;
+  status: UpiReviewStatus;
+  fixedAlone: boolean;
+  paymentsFixed: number;
+  decidedAt: string | null;
+  disputedAt: string | null;
+}
+
+export interface UpiRuleTrust {
+  key: string;
+  label: string;
+  answers: number;
+  right: number;
+  fixesAlone: boolean;
+}
+
+export type UpiReviewView = 'open' | 'history';
+
+export interface UpiReviewList {
+  items: UpiReview[];
+  openCount: number;
+  rules: UpiRuleTrust[];
+  trust: { minAnswers: number; minRight: number };
+  isRunning: boolean;
+  autoFixPaused: boolean;
+  lastRunAt: string | null;
+  lastError: string | null;
+}
+
+export interface UpiAnswerResult {
+  done: number;
+  paymentsFixed: number;
+  errors: Array<{ id: string; message: string }>;
+}
