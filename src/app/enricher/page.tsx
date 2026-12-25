@@ -6,16 +6,20 @@ import { Sparkles } from 'lucide-react';
 import { AuthGuard } from '@/components/auth/auth-guard';
 import { AdminLayout } from '@/components/layout/admin-layout';
 import { EnricherTabWorkspace } from '@/components/enricher/enricher-tab-workspace';
+import { UpiCheckerWorkspace } from '@/components/enricher/upi-checker-workspace';
 import type { EnricherDomain } from '@/types';
 
-const TABS: { id: EnricherDomain; label: string }[] = [
+type EnricherTab = EnricherDomain | 'upi';
+
+const TABS: { id: EnricherTab; label: string }[] = [
   { id: 'merchant', label: 'Merchant' },
   { id: 'category', label: 'Categorization' },
   { id: 'tag', label: 'Tag' },
+  { id: 'upi', label: 'UPI IDs' },
 ];
 
-function parseTab(value: string | null): EnricherDomain {
-  if (value === 'category' || value === 'tag' || value === 'merchant') return value;
+function parseTab(value: string | null): EnricherTab {
+  if (value === 'category' || value === 'tag' || value === 'merchant' || value === 'upi') return value;
   return 'merchant';
 }
 
@@ -60,7 +64,11 @@ function EnricherPageContent() {
         })}
       </div>
 
-      <EnricherTabWorkspace key={activeTab} domain={activeTab} />
+      {activeTab === 'upi' ? (
+        <UpiCheckerWorkspace />
+      ) : (
+        <EnricherTabWorkspace key={activeTab} domain={activeTab} />
+      )}
     </div>
   );
 }
