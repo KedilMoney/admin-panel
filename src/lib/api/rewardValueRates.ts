@@ -15,6 +15,8 @@ export interface RewardValueRate {
   mode: RewardRedemptionMode;
   valuePerPoint: string | number;
   minPoints: number | null;
+  /** false = the card or bank does not offer this redemption type. */
+  isAvailable: boolean;
   effectiveFrom: string;
   effectiveTo: string | null;
   isActive: boolean;
@@ -32,8 +34,10 @@ export interface RewardValueRateInput {
   bankName: string;
   cardName?: string | null;
   mode: RewardRedemptionMode;
-  valuePerPoint: number;
+  /** Left out when `isAvailable` is false; the server stores 0. */
+  valuePerPoint?: number;
   minPoints?: number | null;
+  isAvailable?: boolean;
   effectiveFrom: string;
   effectiveTo?: string | null;
   isActive?: boolean;
