@@ -1,6 +1,5 @@
 'use client';
 
-import { Nunito } from 'next/font/google';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import axios from 'axios';
 import { AuthGuard } from '@/components/auth/auth-guard';
@@ -22,11 +21,6 @@ import {
 } from '@/lib/hooks/useMerchantProfiles';
 import '@/components/merchant-master/tokens.css';
 import '@/components/merchant-master/merchant-master.css';
-
-const nunito = Nunito({
-  subsets: ['latin'],
-  weight: ['300', '400', '500', '600', '700', '800'],
-});
 
 const LAYOUT_KEY = 'merchant-master-layout';
 
@@ -200,7 +194,7 @@ export default function MerchantMasterPage() {
     return (
       <AuthGuard>
         <AdminLayout>
-          <div className={`mm ${nunito.className}`}>
+          <div className="mm nunito">
             <div className="mm-page">
               <p className="mm-subtitle">Loading merchant profiles…</p>
             </div>
@@ -214,7 +208,7 @@ export default function MerchantMasterPage() {
     return (
       <AuthGuard>
         <AdminLayout>
-          <div className={`mm ${nunito.className}`}>
+          <div className="mm nunito">
             <div className="mm-page">
               <p className="mm-subtitle">Unable to load merchant profiles.</p>
               <button type="button" className="mm-btn mm-btn--secondary" onClick={() => refetch()}>
@@ -230,7 +224,7 @@ export default function MerchantMasterPage() {
   return (
     <AuthGuard>
       <AdminLayout>
-        <div className={`mm ${nunito.className}`}>
+        <div className="mm nunito">
           <MerchantMaster
             variant={layout}
             onVariantChange={handleVariantChange}
