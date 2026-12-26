@@ -14,6 +14,13 @@ export interface User {
   isActive?: boolean;
   signupPlatform: 'Web' | 'Android' | 'iOS' | 'Other' | null;
   lastPlatform: 'Web' | 'Android' | 'iOS' | 'Other' | null;
+  referralSource?: string;
+}
+
+export interface AcquisitionResponse {
+  days: number;
+  total: number;
+  sources: { source: string; count: number }[];
 }
 
 export interface BankMaster {

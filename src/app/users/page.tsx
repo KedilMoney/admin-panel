@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Badge } from '@/components/ui/badge';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { sourceLabel } from '@/lib/users/source';
 import { formatDate, formatDateTime, formatRelativeTime } from '@/lib/utils';
 import { Users, Activity, TrendingUp, CheckCircle, Eye, RefreshCw, Search } from 'lucide-react';
 import { useMemo, useState } from 'react';
@@ -291,6 +292,7 @@ export default function UsersPage() {
                       <TableHead>Email</TableHead>
                       <TableHead>Signed up on</TableHead>
                       <TableHead>Last used</TableHead>
+                      <TableHead>Source</TableHead>
                       <TableHead>Signed Up</TableHead>
                       <TableHead>Last Login</TableHead>
                       <TableHead>Status</TableHead>
@@ -321,6 +323,9 @@ export default function UsersPage() {
                             </TableCell>
                             <TableCell>
                               <Badge variant="outline">{platformLabel(user.lastPlatform)}</Badge>
+                            </TableCell>
+                            <TableCell>
+                              <Badge variant="outline">{sourceLabel(user.referralSource)}</Badge>
                             </TableCell>
                             <TableCell className="text-sm">
                               {user.createdAt ? formatDate(user.createdAt) : '-'}
@@ -353,7 +358,7 @@ export default function UsersPage() {
                       })
                     ) : (
                       <TableRow>
-                        <TableCell colSpan={9} className="text-center text-gray-500">
+                        <TableCell colSpan={10} className="text-center text-gray-500">
                           No users found
                         </TableCell>
                       </TableRow>

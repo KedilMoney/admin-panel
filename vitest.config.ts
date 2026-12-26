@@ -12,6 +12,7 @@ export default defineConfig({
     environment: 'node',
     include: [
       'src/lib/planner-icon-artwork.test.ts',
+      'src/lib/users/source.test.ts',
       'src/app/reward-value-rates/components/rate-form-utils.test.ts',
     ],
   },

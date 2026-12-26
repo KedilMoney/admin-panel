@@ -1,4 +1,5 @@
 import { api } from './client';
+import type { AcquisitionResponse } from '@/types';
 import type {
   CategoryReviewDiagnosis,
   CategoryReviewList,
@@ -115,6 +116,13 @@ export interface UserStats {
 export const adminApi = {
   getUserStats: async (): Promise<UserStats> => {
     const response = await api.get<UserStats>('/api/admin/user-stats');
+    return response.data.data;
+  },
+
+  getAcquisition: async (days: number): Promise<AcquisitionResponse> => {
+    const response = await api.get<AcquisitionResponse>('/api/admin/acquisition', {
+      params: { days },
+    });
     return response.data.data;
   },
 
