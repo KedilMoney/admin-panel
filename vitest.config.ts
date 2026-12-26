@@ -10,6 +10,9 @@ export default defineConfig({
   },
   test: {
     environment: 'node',
-    include: ['src/lib/planner-icon-artwork.test.ts'],
+    include: [
+      'src/lib/planner-icon-artwork.test.ts',
+      'src/app/reward-value-rates/components/rate-form-utils.test.ts',
+    ],
   },
 });

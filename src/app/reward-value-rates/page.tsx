@@ -12,7 +12,6 @@ import {
 import {
   REWARD_MODE_LABELS,
   REWARD_REDEMPTION_MODES,
-  RewardRedemptionMode,
   RewardValueRate,
 } from '@/lib/api/rewardValueRates';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -24,10 +23,12 @@ import { formatDate } from '@/lib/utils';
 import { Edit, Plus, RefreshCw, Trash2, Coins } from 'lucide-react';
 import {
   EMPTY_RATE_FORM,
+  NO_MODES_MESSAGE,
   RateFormDialog,
   RateCardGroup,
   RateFormState,
   buildSubmitActions,
+  cardGroupKey,
   groupRatesByCard,
   ratesToForm,
   validateRateForm,
@@ -57,15 +58,15 @@ export default function RewardValueRatesPage() {
   const [form, setForm] = useState<RateFormState>(EMPTY_RATE_FORM);
   const [formError, setFormError] = useState<string | null>(null);
 
-  const queryFilters = useMemo(
-    () => ({
-      bankName: bankFilter.trim() || undefined,
-      mode: modeFilter === 'ALL' ? undefined : (modeFilter as RewardRedemptionMode),
-    }),
-    [bankFilter, modeFilter]
-  );
+  const queryFilters = useMemo(() => ({ bankName: bankFilter.trim() || undefined }), [bankFilter]);
 
-  const { data: rates, isLoading, error, refetch, isFetching } = useRewardValueRates(queryFilters);
+  // The mode filter only narrows the list. Editing needs every mode of the card, or saving would
+  // create a second rate for a mode that is stored but filtered out.
+  const { data: allRates, isLoading, error, refetch, isFetching } = useRewardValueRates(queryFilters);
+  const rates = useMemo(
+    () => (modeFilter === 'ALL' ? allRates : allRates?.filter((rate) => rate.mode === modeFilter)),
+    [allRates, modeFilter]
+  );
   const cardGroups = useMemo(() => groupRatesByCard(rates ?? []), [rates]);
   const createRate = useCreateRewardValueRate();
   const updateRate = useUpdateRewardValueRate();
@@ -80,7 +81,7 @@ export default function RewardValueRatesPage() {
 
   const openEditDialog = (group: RateCardGroup) => {
     setEditingGroupKey(group.key);
-    setForm(ratesToForm(group.rates));
+    setForm(ratesToForm((allRates ?? []).filter((rate) => cardGroupKey(rate) === group.key)));
     setFormError(null);
     setDialogOpen(true);
   };
@@ -104,7 +105,7 @@ export default function RewardValueRatesPage() {
 
     const actions = buildSubmitActions(form, editingGroupKey != null);
     if (actions.length === 0) {
-      setFormError('Add at least one redemption mode with a positive value per point.');
+      setFormError(NO_MODES_MESSAGE);
       return;
     }
 
@@ -139,6 +140,7 @@ export default function RewardValueRatesPage() {
   };
 
   function formatModeLine(rate: RewardValueRate): string {
+    if (rate.isAvailable === false) return `${REWARD_MODE_LABELS[rate.mode]} — Not offered`;
     const min = rate.minPoints != null ? ` · min ${rate.minPoints.toLocaleString('en-IN')}` : '';
     return `${REWARD_MODE_LABELS[rate.mode]} ₹${formatValuePerPoint(rate.valuePerPoint)}${min}`;
   }
@@ -256,7 +258,14 @@ export default function RewardValueRatesPage() {
                             <TableCell className="align-top min-w-[260px]">
                               <ul className="space-y-1 text-sm">
                                 {group.rates.map((rate) => (
-                                  <li key={rate.id} className="text-[var(--foreground)]">
+                                  <li
+                                    key={rate.id}
+                                    className={
+                                      rate.isAvailable === false
+                                        ? 'text-[var(--muted-foreground)]'
+                                        : 'text-[var(--foreground)]'
+                                    }
+                                  >
                                     {formatModeLine(rate)}
                                   </li>
                                 ))}

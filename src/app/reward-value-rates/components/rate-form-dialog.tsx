@@ -12,7 +12,7 @@ import {
 } from '@/components/ui/dialog';
 import { REWARD_MODE_LABELS, REWARD_REDEMPTION_MODES } from '@/lib/api/rewardValueRates';
 import { BankSelectField } from './bank-select-field';
-import type { ModeRateFormEntry, RateFormState } from './rate-form-utils';
+import { isModeConfigured, type ModeRateFormEntry, type RateFormState } from './rate-form-utils';
 
 interface RateFormDialogProps {
   open: boolean;
@@ -50,7 +50,16 @@ export function RateFormDialog({
     });
   };
 
-  const filledModeCount = form.modes.filter((entry) => entry.valuePerPoint.trim()).length;
+  const setModeNotOffered = (mode: ModeRateFormEntry['mode'], notOffered: boolean) => {
+    onFormChange({
+      ...form,
+      modes: form.modes.map((entry) =>
+        entry.mode === mode ? { ...entry, notOffered, valuePerPoint: '', minPoints: '' } : entry
+      ),
+    });
+  };
+
+  const filledModeCount = form.modes.filter(isModeConfigured).length;
   const cardLabel = form.cardName.trim() || 'All cards';
 
   return (
@@ -104,10 +113,11 @@ export function RateFormDialog({
                 </span>
               </div>
               <div className="overflow-hidden rounded-md border border-[var(--border)]">
-                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)] gap-2 border-b border-[var(--border)] bg-[var(--muted)]/40 px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
+                <div className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_3.5rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_4.5rem] gap-2 border-b border-[var(--border)] bg-[var(--muted)]/40 px-2.5 py-1.5 text-[11px] font-medium uppercase tracking-wide text-[var(--muted-foreground)]">
                   <span>Mode</span>
                   <span>Value / pt (₹)</span>
                   <span>Min pts</span>
+                  <span className="text-center">Not offered</span>
                 </div>
                 {REWARD_REDEMPTION_MODES.map((mode) => {
                   const entry = form.modes.find((row) => row.mode === mode);
@@ -116,37 +126,47 @@ export function RateFormDialog({
                   return (
                     <div
                       key={mode}
-                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)] gap-2 border-b border-[var(--border)] px-2.5 py-1.5 last:border-b-0"
+                      className="grid grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.9fr)_3.5rem] sm:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)_minmax(0,0.8fr)_4.5rem] gap-2 border-b border-[var(--border)] px-2.5 py-1.5 last:border-b-0"
                     >
                       <div className="flex items-center text-sm text-[var(--foreground)]">
                         {REWARD_MODE_LABELS[mode]}
                       </div>
                       <Input
-                        className="h-8"
+                        className="h-8 px-2 sm:px-3"
                         type="number"
                         min="0"
                         step="0.0001"
                         value={entry.valuePerPoint}
                         onChange={(event) => setModeField(mode, 'valuePerPoint', event.target.value)}
                         placeholder="—"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || entry.notOffered}
                       />
                       <Input
-                        className="h-8"
+                        className="h-8 px-2 sm:px-3"
                         type="number"
                         min="0"
                         step="1"
                         value={entry.minPoints}
                         onChange={(event) => setModeField(mode, 'minPoints', event.target.value)}
                         placeholder="—"
-                        disabled={isSubmitting}
+                        disabled={isSubmitting || entry.notOffered}
                       />
+                      <div className="flex items-center justify-center">
+                        <input
+                          type="checkbox"
+                          aria-label={`${REWARD_MODE_LABELS[mode]} not offered`}
+                          checked={entry.notOffered}
+                          onChange={(event) => setModeNotOffered(mode, event.target.checked)}
+                          disabled={isSubmitting}
+                        />
+                      </div>
                     </div>
                   );
                 })}
               </div>
               <p className="text-xs text-[var(--muted-foreground)]">
-                Leave a mode blank to skip it. The list view groups all modes under one card row.
+                Leave a mode blank to skip it. Tick Not offered to hide the mode from users. The list view groups all
+                modes under one card row.
               </p>
             </div>
 
@@ -220,6 +240,7 @@ export function RateFormDialog({
 
 export {
   EMPTY_RATE_FORM,
+  NO_MODES_MESSAGE,
   buildSubmitActions,
   cardGroupKey,
   groupRatesByCard,

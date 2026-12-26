@@ -10,6 +10,7 @@ export type ModeRateFormEntry = {
   mode: RewardRedemptionMode;
   valuePerPoint: string;
   minPoints: string;
+  notOffered: boolean;
 };
 
 export type RateFormState = {
@@ -64,11 +65,15 @@ export function groupRatesByCard(rates: RewardValueRate[]): RateCardGroup[] {
     });
 }
 
+export const NO_MODES_MESSAGE =
+  'Add at least one redemption mode with a positive value per point, or mark one as not offered.';
+
 function emptyModeEntries(): ModeRateFormEntry[] {
   return REWARD_REDEMPTION_MODES.map((mode) => ({
     mode,
     valuePerPoint: '',
     minPoints: '',
+    notOffered: false,
   }));
 }
 
@@ -89,11 +94,15 @@ export function ratesToForm(groupRates: RewardValueRate[]): RateFormState {
   const modes = emptyModeEntries().map((entry) => {
     const existing = groupRates.find((rate) => rate.mode === entry.mode);
     if (!existing) return entry;
+    if (existing.isAvailable === false) {
+      return { ...entry, id: existing.id, notOffered: true };
+    }
     return {
       id: existing.id,
       mode: existing.mode,
       valuePerPoint: String(existing.valuePerPoint),
       minPoints: existing.minPoints != null ? String(existing.minPoints) : '',
+      notOffered: false,
     };
   });
 
@@ -108,7 +117,7 @@ export function ratesToForm(groupRates: RewardValueRate[]): RateFormState {
   };
 }
 
-function buildSharedInput(form: RateFormState): Omit<RewardValueRateInput, 'mode' | 'valuePerPoint' | 'minPoints'> {
+function buildSharedInput(form: RateFormState): Omit<RewardValueRateInput, 'mode' | 'valuePerPoint' | 'minPoints' | 'isAvailable'> {
   return {
     bankName: form.bankName.trim(),
     cardName: form.cardName.trim() ? form.cardName.trim() : null,
@@ -122,12 +131,17 @@ function buildSharedInput(form: RateFormState): Omit<RewardValueRateInput, 'mode
 }
 
 export function modeEntryToInput(form: RateFormState, entry: ModeRateFormEntry): RewardValueRateInput {
+  if (entry.notOffered) {
+    return { ...buildSharedInput(form), mode: entry.mode, isAvailable: false };
+  }
+
   const minPointsRaw = entry.minPoints.trim();
   return {
     ...buildSharedInput(form),
     mode: entry.mode,
     valuePerPoint: Number(entry.valuePerPoint),
     minPoints: minPointsRaw ? Number(minPointsRaw) : null,
+    isAvailable: true,
   };
 }
 
@@ -139,16 +153,22 @@ export function parseModeValue(valuePerPoint: string): number | null {
   return numeric;
 }
 
+/** A mode is saved when it has a positive value or is marked not offered. */
+export function isModeConfigured(entry: ModeRateFormEntry): boolean {
+  return entry.notOffered || parseModeValue(entry.valuePerPoint) != null;
+}
+
 export function validateRateForm(form: RateFormState): string | null {
   if (!form.bankName.trim()) return 'Bank name is required.';
   if (!form.effectiveFrom) return 'Effective from date is required.';
 
-  const filledModes = form.modes.filter((entry) => parseModeValue(entry.valuePerPoint) != null);
+  const filledModes = form.modes.filter(isModeConfigured);
   if (filledModes.length === 0) {
-    return 'Add at least one redemption mode with a positive value per point.';
+    return NO_MODES_MESSAGE;
   }
 
   for (const entry of filledModes) {
+    if (entry.notOffered) continue;
     const minPointsRaw = entry.minPoints.trim();
     if (minPointsRaw) {
       const minPoints = Number(minPointsRaw);
@@ -170,8 +190,7 @@ export function buildSubmitActions(form: RateFormState, isEdit: boolean): RateFo
   const actions: RateFormSubmitAction[] = [];
 
   for (const entry of form.modes) {
-    const valuePerPoint = parseModeValue(entry.valuePerPoint);
-    if (valuePerPoint != null) {
+    if (isModeConfigured(entry)) {
       const input = modeEntryToInput(form, entry);
       if (entry.id) {
         actions.push({ type: 'update', id: entry.id, input });
